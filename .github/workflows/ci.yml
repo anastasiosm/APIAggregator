@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore api-aggregator.sln
+      - run: dotnet build api-aggregator.sln -c Release --no-restore
+      - run: dotnet test api-aggregator.sln -c Release --no-build --logger "console;verbosity=normal"
+
+  docker:
+    name: Docker image and startup with Redis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build api redis
+      - name: Wait for the API to respond
+        run: |
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/api/statistics
+          curl --fail --silent --show-error --output /dev/null http://localhost:8080/swagger/v1/swagger.json
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs
