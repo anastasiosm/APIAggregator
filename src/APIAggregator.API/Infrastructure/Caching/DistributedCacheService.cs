@@ -5,6 +5,9 @@ namespace APIAggregator.API.Infrastructure.Caching;
 
 public class DistributedCacheService : IDistributedCacheService
 {
+    // Same defaults as MVC, so cached and fresh responses have identical JSON
+    private static readonly JsonSerializerOptions SerializerOptions = JsonSerializerOptions.Web;
+
     private readonly IDistributedCache _cache;
     private readonly ILogger<DistributedCacheService> _logger;
 
@@ -24,7 +27,7 @@ public class DistributedCacheService : IDistributedCacheService
             if (string.IsNullOrEmpty(cachedJson))
                 return default;
 
-            return JsonSerializer.Deserialize<T>(cachedJson);
+            return JsonSerializer.Deserialize<T>(cachedJson, SerializerOptions);
         }
         catch (Exception ex)
         {
@@ -41,7 +44,7 @@ public class DistributedCacheService : IDistributedCacheService
     {
         try
         {
-            var serialized = JsonSerializer.Serialize(value);
+            var serialized = JsonSerializer.Serialize(value, SerializerOptions);
             var options = new DistributedCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = expiration
