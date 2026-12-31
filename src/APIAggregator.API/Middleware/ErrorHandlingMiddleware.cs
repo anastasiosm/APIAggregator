@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace APIAggregator.API.Middleware;
 
 /// <summary>
-/// temporary Global Error Handler!!!!!
+/// Catches unhandled exceptions and returns a JSON 500 response.
 /// </summary>
 public class ErrorHandlingMiddleware
 {

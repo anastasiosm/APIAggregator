@@ -1,4 +1,4 @@
-# API Aggregator Service (.NET 8 / ASP.NET Core)
+# API Aggregator Service (.NET 10 / ASP.NET Core)
 
 ## Overview
 The APIAggregator is an ASP.NET Core Web API that consolidates data from multiple external APIs into a single endpoint.  
@@ -152,7 +152,7 @@ GET /api/statistics
 ## Setup & Configuration
 
 ### Requirements
-- .NET 8 SDK
+- .NET 10 SDK
 - Docker & Docker Compose (for containerized deployment)
 - Redis (handled by Docker Compose)
 - API keys:
@@ -278,7 +278,7 @@ dotnet run --project APIAggregator.API
 ```yaml
 services:
   api:
-    # .NET 8 Web API
+    # .NET 10 Web API
     # Depends on Redis for caching
     
   redis:

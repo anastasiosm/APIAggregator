@@ -104,28 +104,3 @@ public class StatisticsTrackingHandler : DelegatingHandler
 		}
 	}
 }
-
-///// <summary>
-///// Extension methods for registering StatisticsTrackingHandler
-///// **** Simplifies adding the handler to HttpClient builders.****
-///// </summary>
-//public static class StatisticsTrackingHandlerExtensions
-//{
-//	/// <summary>
-//	/// Adds statistics tracking to an HTTP client builder
-//	/// </summary>
-//	/// <param name="builder">The HTTP client builder</param>
-//	/// <param name="apiName">Name of the API for statistics tracking</param>
-//	/// <returns>The HTTP client builder for chaining</returns>
-//	public static IHttpClientBuilder AddStatisticsTracking(
-//		this IHttpClientBuilder builder,
-//		string apiName)
-//	{
-//		return builder.AddHttpMessageHandler(sp =>
-//		{
-//			var statsService = sp.GetRequiredService<IStatisticsService>();
-//			var logger = sp.GetService<ILogger<StatisticsTrackingHandler>>();
-//			return new StatisticsTrackingHandler(statsService, apiName, logger);
-//		});
-//	}
-//}
