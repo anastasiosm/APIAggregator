@@ -83,7 +83,10 @@ GET /api/aggregation?ip=1.1.1.1&category=Sports&sortBy=CreatedAt&descending=true
 
 **Error Responses:**
 - `400 Bad Request` - Invalid IP address or unable to determine IP
-- `500 Internal Server Error` - External API failure or server error
+- `502 Bad Gateway` - The geolocation API failed or has no location for this IP
+- `500 Internal Server Error` - Unexpected server error
+
+Errors use the standard `ProblemDetails` format and include a `traceId` that matches the server logs.
 
 ---
 

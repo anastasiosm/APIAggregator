@@ -27,6 +27,10 @@ builder.Logging.AddFilter("Microsoft.Extensions.Caching", LogLevel.Debug);
 // Add services to the container.
 builder.Services.AddControllers();
 
+// Errors as ProblemDetails
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 // Client IP detection
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IClientIpAddressProvider, ClientIpAddressProvider>();
@@ -78,7 +82,7 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-app.UseMiddleware<ErrorHandlingMiddleware>();
+app.UseExceptionHandler();
 
 app.UseSwagger();
 app.UseSwaggerUI();
