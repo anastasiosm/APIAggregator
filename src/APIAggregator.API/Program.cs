@@ -77,6 +77,7 @@ builder.Services.AddSingleton<IStatisticsService, StatisticsService>();
 builder.Services.AddScoped<IDistributedCacheService, DistributedCacheService>();
 builder.Services.AddScoped<IAggregationService, AggregationService>();
 builder.Services.Decorate<IAggregationService, CachedAggregationService>();
+builder.Services.Decorate<IIpGeolocationClient, CachedIpGeolocationClient>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();

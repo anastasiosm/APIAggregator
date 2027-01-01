@@ -299,7 +299,8 @@ API keys come from the optional `.env` file.
 ### Cache Configuration
 
 - **Cache Key Format**: `APIAggregator_Aggregated:{ip}`, plus `:category={category}` and `:sort={field}:{asc|desc}` when used
-- **Expiration**: 5 minutes (sliding)
+- **Expiration**: 5 minutes after the data was fetched
+- **Location**: The location of each IP address is kept for 24 hours in `APIAggregator_Location:{ip}`, to save IPStack requests
 - **Behavior**: 
   - First request: Fetches from external APIs and caches result
   - Subsequent requests (within 5 min): Returns cached data
@@ -320,7 +321,7 @@ These responses are cached for only 30 seconds.
    - Host: `redis` (or `localhost` if running locally)
    - Port: `6379`
    - Database Alias: `APIAggregator`
-3. Browse keys starting with `APIAggregator_Aggregated:`
+3. Browse keys starting with `APIAggregator_`
 4. Click on a key to view the cached JSON data
 
 ### Cache Management
@@ -331,7 +332,7 @@ These responses are cached for only 30 seconds.
 
 # Via Redis CLI
 docker exec -it redis redis-cli
-> DEL APIAggregator_Aggregated:8.8.8.8
+> DEL APIAggregator_Aggregated:8.8.8.8 APIAggregator_Location:8.8.8.8
 ```
 
 **Clear all cache:**
