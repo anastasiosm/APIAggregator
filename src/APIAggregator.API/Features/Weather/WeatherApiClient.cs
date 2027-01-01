@@ -61,7 +61,9 @@ namespace APIAggregator.API.Features.Weather
 		/// </summary>
 		internal virtual string BuildWeatherUrl(double latitude, double longitude)
 		{
-			return $"{_options.BaseUrl}weather?lat={latitude}&lon={longitude}&appid={_options.ApiKey}&units=metric";
+			// Invariant, because some cultures would write 37,98 instead of 37.98
+			return FormattableString.Invariant(
+				$"{_options.BaseUrl}weather?lat={latitude}&lon={longitude}&appid={_options.ApiKey}&units=metric");
 		}
 
 		/// <summary>
