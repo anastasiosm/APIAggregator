@@ -1,5 +1,4 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
+using System.Net;
 
 namespace APIAggregator.API.Infrastructure.Services;
 
@@ -10,6 +9,13 @@ public class ClientIpAddressProvider : IClientIpAddressProvider
     
     // Fallback IP for development/testing (Google's public DNS)
     private const string FallbackIp = "8.8.8.8";
+
+    private static readonly IPNetwork[] PrivateNetworks =
+    [
+        IPNetwork.Parse("10.0.0.0/8"),
+        IPNetwork.Parse("172.16.0.0/12"),
+        IPNetwork.Parse("192.168.0.0/16")
+    ];
 
     public ClientIpAddressProvider(
         IHttpContextAccessor httpContextAccessor,
@@ -28,46 +34,27 @@ public class ClientIpAddressProvider : IClientIpAddressProvider
             return FallbackIp;
         }
 
-        // 1. Check X-Forwarded-For header (from proxy/load balancer)
-        var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
-        {
-            var ip = forwardedFor.Split(',')[0].Trim();
-            _logger.LogDebug("IP from X-Forwarded-For: {Ip}", ip);
-            return ip;
-        }
+        // The forwarded headers middleware has already replaced this with the
+        // client address, when the request came through a trusted proxy
+        var address = httpContext.Connection.RemoteIpAddress;
 
-        // 2. Check X-Real-IP header
-        var realIp = httpContext.Request.Headers["X-Real-IP"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(realIp))
+        if (address == null || IsLocalOrPrivate(address))
         {
-            _logger.LogDebug("IP from X-Real-IP: {Ip}", realIp);
-            return realIp;
-        }
-
-        // 3. Get from connection
-        var connectionIp = httpContext.Connection.RemoteIpAddress?.ToString();
-
-        // 4. Handle localhost and Docker internal IPs
-        if (IsLocalOrDockerIp(connectionIp))
-        {
-            _logger.LogDebug("Detected local/Docker IP: {Ip}, using fallback: {FallbackIp}", connectionIp, FallbackIp);
+            _logger.LogDebug("Detected local or private IP: {Ip}, using fallback: {FallbackIp}", address, FallbackIp);
             return FallbackIp;
         }
 
-        return connectionIp ?? "unknown";
+        return address.ToString();
     }
 
-    private static bool IsLocalOrDockerIp(string? ip)
+    private static bool IsLocalOrPrivate(IPAddress address)
     {
-        if (string.IsNullOrWhiteSpace(ip))
-            return true;
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
 
-        return ip == "::1"
-            || ip == "127.0.0.1"
-            || ip.StartsWith("::ffff:127.")
-            || ip.StartsWith("::ffff:172.")
-            || ip.StartsWith("172.")
-            || ip.StartsWith("192.168.");
+        return IPAddress.IsLoopback(address)
+            || address.IsIPv6UniqueLocal
+            || address.IsIPv6LinkLocal
+            || PrivateNetworks.Any(network => network.Contains(address));
     }
 }

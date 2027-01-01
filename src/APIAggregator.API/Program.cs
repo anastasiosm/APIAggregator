@@ -30,6 +30,7 @@ builder.Services.AddControllers();
 // Client IP detection
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IClientIpAddressProvider, ClientIpAddressProvider>();
+builder.Services.AddTrustedProxies(builder.Configuration);
 
 builder.Services.AddOptions<WeatherApiOptions>()
 	.Configure(options =>
@@ -82,6 +83,9 @@ app.UseMiddleware<ErrorHandlingMiddleware>();
 
 app.UseSwagger();
 app.UseSwaggerUI();
+
+// Must run before the controllers, which read the client IP
+app.UseForwardedHeaders();
 
 app.MapControllers();
 
