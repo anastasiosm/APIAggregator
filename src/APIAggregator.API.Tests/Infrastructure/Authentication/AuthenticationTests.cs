@@ -88,10 +88,15 @@ public class AuthenticationTests : IClassFixture<AuthenticationTests.ApiFactory>
         return await _factory.CreateClient().SendAsync(request);
     }
 
-    private static string CreateToken(
-        string scope, string? role = null, string audience = ApiFactory.Audience, TimeSpan? expiresIn = null, byte[]? key = null)
+    internal static string CreateToken(
+        string scope,
+        string? role = null,
+        string audience = ApiFactory.Audience,
+        TimeSpan? expiresIn = null,
+        byte[]? key = null,
+        string user = "test-user")
     {
-        var claims = new Dictionary<string, object> { ["sub"] = "test-user", ["scope"] = scope };
+        var claims = new Dictionary<string, object> { ["sub"] = user, ["scope"] = scope };
         if (role != null)
             claims["role"] = role;
 
