@@ -7,11 +7,20 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # The project stays on the long-term support version of .NET
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /src/APIAggregator.API
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
