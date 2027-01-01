@@ -2,28 +2,29 @@
 
 ## Overview
 The APIAggregator is an ASP.NET Core Web API that consolidates data from multiple external APIs into a single endpoint.  
-The implementation follows Clean Architecture and Vertical Slice Architecture principles, Strategy Pattern, and Open/Closed Principle (OCP), allowing easy addition of new providers without modifying the aggregation logic.
+The code is organized by feature (vertical slices). New providers can be added without modifying the aggregation logic.
 
 ### Integrated APIs
 - **IPStack API**: Determines city/country based on IP geolocation
 - **OpenWeatherMap API**: Provides current weather data
 - **OpenWeatherMap Air Pollution API**: Provides air quality index and pollutant data
 
-## Features
-- ✅ Parallel data fetching (asynchronous execution)
-- ✅ Unified JSON response model
-- ✅ Easy extension with new providers via `ILocationDataProvider`
-- ✅ Filtering & sorting for providers implementing `IFilterable`
-- ✅ Resilient HttpClient configuration with Polly policies (retry, timeout, circuit breaker)
-- ✅ Redis distributed caching to reduce external API calls
-- ✅ Docker Compose for production-like deployment
-- ✅ Swagger UI for API testing and documentation
-- ✅ Error handling middleware for consistent error responses
-- ✅ Added sample unit tests - TODO: to be updated!
-- ✅ API request statistics (total requests, average response time)
+## Requirements and Design Choices
 
-## TODO: Features
-- Optional JWT authentication
+| Requirement | How it is met |
+|---|---|
+| Combine several external APIs in one endpoint | Providers implement `ILocationDataProvider` and run in parallel |
+| Filter and sort results | Applied to providers whose items implement `IFilterable` |
+| Keep working when an external API fails | Retry, timeout and circuit breaker with Polly. The other providers still return their data |
+| Avoid repeated external calls | Responses are cached in Redis |
+| Request statistics for each API | Kept in memory: total requests, one average response time, and the number of fast, average and slow requests |
+| Consistent errors | `ProblemDetails` for every error, with a `traceId` |
+
+## Planned
+
+- JWT authentication
+- Rate limiting
+- Integration tests
 - Optional background service for performance anomaly detection
 
 ---
@@ -399,7 +400,7 @@ public interface ILocationDataProvider
 
 **Open/Closed Principle**: Add new providers without modifying `AggregationService`
 
-**Repository Pattern**: Services injected via dependency injection
+**Decorator Pattern**: `CachedAggregationService` adds caching around `AggregationService`
 
 **Resilience Patterns**: Polly policies for retry, timeout, and circuit breaker
 
