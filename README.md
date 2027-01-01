@@ -19,6 +19,7 @@ The code is organized by feature (vertical slices). New providers can be added w
 | Keep working when an external API fails | Retry, timeout and circuit breaker with `Microsoft.Extensions.Http.Resilience`. The other providers still return their data |
 | Avoid repeated external calls | Responses are cached in Redis |
 | Request statistics for each API | Kept in memory: total requests, one average response time, and the number of fast, average and slow requests |
+| Log performance anomalies | A background service checks every minute and logs when the last 5 minutes are more than 50% slower than the overall average, and when this ends |
 | Consistent errors | `ProblemDetails` for every error, with a `traceId` |
 
 ## Planned
@@ -26,7 +27,6 @@ The code is organized by feature (vertical slices). New providers can be added w
 - JWT authentication
 - Rate limiting
 - Integration tests
-- Optional background service for performance anomaly detection
 
 ---
 
