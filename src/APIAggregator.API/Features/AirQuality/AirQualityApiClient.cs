@@ -63,7 +63,9 @@ namespace APIAggregator.API.Features.AirQuality
 		/// </summary>
 		internal virtual string BuildAirQualityUrl(double latitude, double longitude)
 		{
-			return $"{_options.BaseUrl}air_pollution?lat={latitude}&lon={longitude}&appid={_options.ApiKey}";
+			// Invariant, because some cultures would write 37,98 instead of 37.98
+			return FormattableString.Invariant(
+				$"{_options.BaseUrl}air_pollution?lat={latitude}&lon={longitude}&appid={_options.ApiKey}");
 		}
 
 		/// <summary>
