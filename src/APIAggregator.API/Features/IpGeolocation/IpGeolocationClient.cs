@@ -1,4 +1,6 @@
-﻿namespace APIAggregator.API.Features.IpGeolocation
+﻿using APIAggregator.API.Infrastructure.Services;
+
+namespace APIAggregator.API.Features.IpGeolocation
 {
 	/// <summary>
 	/// Provides functionality to retrieve geolocation information for a given IP address using the IPStack API.
@@ -24,7 +26,11 @@
 
 		public async Task<IpLocationDto?> GetLocationByIpAsync(string ip, CancellationToken cancellationToken)
 		{
-			var url = $"{BASE_URL}{ip}?access_key={_apiKey}";
+			// The value becomes part of the URL that carries our API key
+			if (!IpAddressNormalizer.TryNormalize(ip, out var validIp))
+				throw new ArgumentException("Not a valid IP address.", nameof(ip));
+
+			var url = $"{BASE_URL}{validIp}?access_key={_apiKey}";
 
 			try
 			{

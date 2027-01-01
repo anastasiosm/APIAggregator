@@ -156,56 +156,36 @@ GET /api/statistics
 
 ### Requirements
 - .NET 10 SDK
-- Docker & Docker Compose (for containerized deployment)
+- Docker with Compose 2.24 or later
 - Redis (handled by Docker Compose)
 - API keys:
   - [IPStack](https://ipstack.com/) - Free tier: 100 requests/month
   - [OpenWeatherMap](https://openweathermap.org/api) - Free tier: 1000 requests/day
 
-### 1. Clone & Install Dependencies
+### 1. Clone
 ```bash
-git clone https://github.com/yourusername/api-aggregator.git
-cd api-aggregator/src
-dotnet restore
+git clone https://github.com/anastasiosm/APIAggregator.git
+cd APIAggregator/src
 ```
 
 ### 2. Configure API Keys
 
-Create `appsettings.json` (or edit existing):
-```json
-{
-  "ExternalAPIs": {
-    "IPStack": {
-      "BaseUrl": "https://api.ipstack.com/",
-      "ApiKey": "YOUR_IPSTACK_API_KEY"
-    },
-    "OpenWeatherMap": {
-      "BaseUrl": "https://api.openweathermap.org/data/2.5/",
-      "ApiKey": "YOUR_OPENWEATHERMAP_API_KEY"
-    }
-  },
-  "ConnectionStrings": {
-    "Redis": "redis:6379"
-  }
-}
+Use your own keys. Both services offer free ones, and a new OpenWeatherMap key can take up to 2 hours to become active.
+
+**With Docker Compose:** copy the example file and fill in the keys.
+```bash
+cp .env.example .env
 ```
 
-For **local development** (F5 debugging), create `appsettings.Development.json`:
-```json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning"
-    }
-  },
-  "ConnectionStrings": {
-    "Redis": "localhost:6379"
-  }
-}
+**With `dotnet run` or Visual Studio:** use user secrets.
+```bash
+dotnet user-secrets set "ExternalAPIs:IPStack:ApiKey" "YOUR_KEY" --project APIAggregator.API
+dotnet user-secrets set "ExternalAPIs:OpenWeatherMap:ApiKey" "YOUR_KEY" --project APIAggregator.API
 ```
 
+Do not put keys in `appsettings.json`, because Git tracks that file. See [ADR 0001](docs/adr/0001-secrets-management.md) for how secrets would be handled in production.
 
+---
 
 ## Running the Application
 
@@ -214,7 +194,7 @@ For **local development** (F5 debugging), create `appsettings.Development.json`:
 **Start all services** (API, Redis, Redis Commander):
 ```bash
 cd src
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
 **Access the application:**
@@ -225,19 +205,19 @@ docker-compose up -d --build
 **View logs:**
 ```bash
 # All services
-docker-compose logs -f
+docker compose logs -f
 
 # Specific service
-docker-compose logs -f api
-docker-compose logs -f redis
+docker compose logs -f api
+docker compose logs -f redis
 ```
 
 **Stop services:**
 ```bash
-docker-compose down
+docker compose down
 
 # Remove volumes (clears Redis data)
-docker-compose down -v
+docker compose down -v
 ```
 
 ---
@@ -249,25 +229,25 @@ For debugging with Visual Studio or VS Code:
 **1. Start only Redis and Redis Commander:**
 ```bash
 cd src
-docker-compose up -d redis redis-commander
+docker compose up -d redis redis-commander
 ```
 
 **2. Verify Redis is running:**
 ```bash
-docker ps | findstr redis
+docker compose ps
 ```
 
 **3. Run the API locally:**
 ```bash
 # CLI
-dotnet run --project APIAggregator.API
+dotnet run --project APIAggregator.API --launch-profile http
 
 # Or press F5 in Visual Studio
 ```
 
 **4. Access the application:**
-- API: https://localhost:7001 or http://localhost:5000
-- Swagger UI: https://localhost:7001/swagger
+- API: http://localhost:5098
+- Swagger UI: http://localhost:5098/swagger
 - Redis Commander: http://localhost:8082
 
 ---
@@ -298,7 +278,9 @@ services:
 
 The `docker-compose.yml` sets these environment variables:
 - `ASPNETCORE_ENVIRONMENT=Development`
-- `REDIS_CONNECTION=redis:6379`
+- `ConnectionStrings__Redis=redis:6379`
+
+API keys come from the optional `.env` file.
 
 ---
 
@@ -419,7 +401,7 @@ public interface ILocationDataProvider
 **Symptom**: `TimeoutException: It was not possible to connect to the redis server(s)`
 
 **Solutions:**
-1. Verify Redis is running: `docker ps | findstr redis`
+1. Verify Redis is running: `docker compose ps`
 2. Check connection string matches environment:
    - Docker: `redis:6379`
    - Local: `localhost:6379`
@@ -431,7 +413,7 @@ public interface ILocationDataProvider
 **Symptom**: `401 Unauthorized` or `403 Forbidden` from external APIs
 
 **Solutions:**
-1. Verify API keys in `appsettings.json`
+1. Verify the keys in `src/.env` (Docker) or with `dotnet user-secrets list --project APIAggregator.API` (local)
 2. Check API quota limits (IPStack: 100/month, OpenWeatherMap: 1000/day)
 3. Test keys directly: `curl "https://api.ipstack.com/8.8.8.8?access_key=YOUR_KEY"`
 
