@@ -66,9 +66,10 @@ namespace APIAggregator.API.Extensions
 
 		private static object? GetSortValue(IFilterable item, SortField sortBy) => sortBy switch
 		{
+			SortField.CreatedAt => item.CreatedAt,
 			SortField.Category => item.Category,
 			SortField.Relevance => item.Relevance,
-			_ => item.CreatedAt
+			_ => throw new ArgumentOutOfRangeException(nameof(sortBy), sortBy, "Unsupported sort field.")
 		};
 
 		/// <summary>

@@ -65,6 +65,15 @@ public class FilterableExtensionsTests
     }
 
     [Fact]
+    public void UnsupportedSortField_Throws()
+    {
+        var data = CreateData();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => data.ApplyFilteringAndSorting(null, (SortField)99));
+    }
+
+    [Fact]
     public void FilteredItems_KeepTheirOwnPropertiesInJson()
     {
         var data = CreateData();
