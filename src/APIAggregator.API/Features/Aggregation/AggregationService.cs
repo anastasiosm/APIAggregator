@@ -29,7 +29,7 @@ namespace APIAggregator.API.Features.Aggregation
 		{
 			// 1. Get location from IP
 			var location = await _geoClient.GetLocationByIpAsync(ip, cancellationToken)
-				?? throw new InvalidOperationException("Could not determine location from IP.");
+				?? throw new LocationUnavailableException();
 
 			// 2. Call all providers in parallel
 			var tasks = _providers.ToDictionary(
