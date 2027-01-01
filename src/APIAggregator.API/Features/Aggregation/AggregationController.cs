@@ -25,8 +25,8 @@ public class AggregationController : ControllerBase
     /// </summary>
     /// <param name="ip">IP address (optional - will auto-detect if not provided)</param>
     /// <param name="category">Filter by category</param>
-    /// <param name="sortBy">Sort field</param>
-    /// <param name="descending">Sort descending</param>
+    /// <param name="sortBy">Sort field. When omitted, results are sorted newest first</param>
+    /// <param name="descending">Sort descending. Only applies together with sortBy</param>
     /// <param name="cancellationToken">Cancellation token</param>
     [HttpGet]
     [ProducesResponseType(typeof(AggregatedItemDto), StatusCodes.Status200OK)]
@@ -34,7 +34,7 @@ public class AggregationController : ControllerBase
     public async Task<ActionResult<AggregatedItemDto>> GetAggregatedData(
         [FromQuery] string? ip = null,
         [FromQuery] string? category = null,
-        [FromQuery] string? sortBy = null,
+        [FromQuery] SortField? sortBy = null,
         [FromQuery] bool descending = false,
         CancellationToken cancellationToken = default)
     {

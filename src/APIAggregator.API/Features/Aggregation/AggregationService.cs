@@ -23,7 +23,7 @@ namespace APIAggregator.API.Features.Aggregation
 		public async Task<AggregatedItemDto> GetAggregatedData(
 			string ip,
 			string? category = null,
-			string? sortBy = null,
+			SortField? sortBy = null,
 			bool descending = false,
 			CancellationToken cancellationToken = default)
 		{
@@ -53,7 +53,7 @@ namespace APIAggregator.API.Features.Aggregation
 			);
 
 			// 4. Apply filtering & sorting
-			aggregated.ApplyFilteringAndSorting(category);
+			aggregated.ApplyFilteringAndSorting(category, sortBy, descending);
 
 			return aggregated;
 		}
