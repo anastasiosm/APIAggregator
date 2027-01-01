@@ -67,6 +67,7 @@ builder.Services.AddTransient<ILocationDataProvider>(sp => sp.GetRequiredService
 builder.Services.AddTransient<ILocationDataProvider>(sp => sp.GetRequiredService<AirQualityApiClient>());
 
 // STATISTICS TRACKING : singleton service to keep metrics in memory
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IStatisticsService, StatisticsService>();
 
 // Register aggregation service with caching decorator using Scrutor
