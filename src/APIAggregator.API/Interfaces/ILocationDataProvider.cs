@@ -19,7 +19,7 @@
 		/// <param name="longitude">The longitude of the location for which data is requested. Must be in the range -180 to 180.</param>
 		/// <param name="cancellationToken">A token to monitor for cancellation requests. The operation will terminate early if the token is canceled.</param>
 		/// <returns>A task that represents the asynchronous operation. The task result contains an object with the data for the
-		/// specified location.</returns>
-		Task<object> GetDataAsync(double latitude, double longitude, CancellationToken cancellationToken);
+		/// specified location, or <see langword="null"/> when the provider has no data, for example because its API failed.</returns>
+		Task<object?> GetDataAsync(double latitude, double longitude, CancellationToken cancellationToken);
 	}
 }

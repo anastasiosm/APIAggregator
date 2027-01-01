@@ -12,6 +12,9 @@ public class CachedAggregationService : IAggregationService
 	private readonly ILogger<CachedAggregationService> _logger;
 	private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 
+	// Short, so a failed provider recovers quickly, but not zero, so an outage does not use up our API quotas
+	private static readonly TimeSpan IncompleteCacheDuration = TimeSpan.FromSeconds(30);
+
 	public CachedAggregationService(
 		IAggregationService innerService,
 		IDistributedCacheService cacheService,
@@ -43,7 +46,9 @@ public class CachedAggregationService : IAggregationService
 		var aggregated = await _innerService.GetAggregatedData(ip, category, sortBy, descending, cancellationToken);
 
 		// 3. Cache the result
-		await _cacheService.SetAsync(cacheKey, aggregated, CacheDuration, cancellationToken);
+		var isComplete = aggregated.Data.Values.All(value => value != null);
+		await _cacheService.SetAsync(
+			cacheKey, aggregated, isComplete ? CacheDuration : IncompleteCacheDuration, cancellationToken);
 
 		return aggregated;
 	}

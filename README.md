@@ -295,6 +295,10 @@ API keys come from the optional `.env` file.
   - Subsequent requests (within 5 min): Returns cached data
   - After expiration: Fetches fresh data and updates cache
 
+### When a Provider Fails
+
+Its entry in `data` is `null` and the rest of the response is returned as usual. Such a response is cached for only 30 seconds.
+
 ### Viewing Cached Data
 
 1. Open Redis Commander: http://localhost:8082

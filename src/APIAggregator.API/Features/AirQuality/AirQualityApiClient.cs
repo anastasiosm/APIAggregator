@@ -31,11 +31,8 @@ namespace APIAggregator.API.Features.AirQuality
 				throw new InvalidOperationException("OpenWeatherMap API key missing.");
 		}
 
-		public async Task<object> GetDataAsync(double lat, double lon, CancellationToken ct)
-		{
-			var result = await GetAirQualityAsync(lat, lon, ct);
-			return result ?? new AirQualityDto(AQI: 0, PM25: 0, PM10: 0);
-		}
+		public async Task<object?> GetDataAsync(double lat, double lon, CancellationToken ct) =>
+			await GetAirQualityAsync(lat, lon, ct);
 
 		public async Task<AirQualityDto?> GetAirQualityAsync(double lat, double lon, CancellationToken cancellationToken)
 		{
