@@ -22,4 +22,11 @@ public interface IStatisticsService
 	/// <param name="cancellationToken"></param>
 	/// <returns></returns>
 	Task<StatisticsDto> GetStatistics(CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Compares the last five minutes of each API, counted in whole minutes, with its overall average.
+	/// </summary>
+	IReadOnlyList<RecentPerformance> GetRecentPerformance();
 }
+
+public record RecentPerformance(string ApiName, int RecentRequests, double RecentAverage, double OverallAverage);
