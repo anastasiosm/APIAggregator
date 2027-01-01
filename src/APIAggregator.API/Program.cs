@@ -4,6 +4,7 @@ using APIAggregator.API.Features.Earthquakes;
 using APIAggregator.API.Features.IpGeolocation;
 using APIAggregator.API.Features.Statistics;
 using APIAggregator.API.Features.Weather;
+using APIAggregator.API.Infrastructure.Authentication;
 using APIAggregator.API.Infrastructure.Caching;
 using APIAggregator.API.Infrastructure.Http;
 using APIAggregator.API.Infrastructure.Services;
@@ -31,6 +32,8 @@ builder.Services.AddControllers();
 // Errors as ProblemDetails
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddTokenAuthentication();
 
 // Client IP detection
 builder.Services.AddHttpContextAccessor();
@@ -85,17 +88,35 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
 	c.SwaggerDoc("v1", new OpenApiInfo { Title = "APIAggregator", Version = "v1" });
+
+	// The "Authorize" button
+	var bearer = new OpenApiSecurityScheme
+	{
+		Type = SecuritySchemeType.Http,
+		Scheme = "bearer",
+		BearerFormat = "JWT",
+		Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+	};
+	c.AddSecurityDefinition("Bearer", bearer);
+	c.AddSecurityRequirement(new OpenApiSecurityRequirement { [bearer] = [] });
 });
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 
+// Gives responses without a body, such as 401 and 403, a ProblemDetails body
+app.UseStatusCodePages();
+
 app.UseSwagger();
 app.UseSwaggerUI();
 
 // Must run before the controllers, which read the client IP
 app.UseForwardedHeaders();
+
+// After Swagger, so the documentation stays open
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

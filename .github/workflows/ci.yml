@@ -46,8 +46,9 @@ jobs:
       - run: docker compose up -d --build api redis
       - name: Wait for the API to respond
         run: |
-          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/api/statistics
-          curl --fail --silent --show-error --output /dev/null http://localhost:8080/swagger/v1/swagger.json
+          curl --fail --silent --show-error --output /dev/null --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/swagger/v1/swagger.json
+      - name: Check that the API needs a token
+        run: test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/api/statistics)" = 401
       - name: Show container logs
         if: failure()
         run: docker compose logs
