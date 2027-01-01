@@ -350,6 +350,17 @@ Expected results:
 
 ---
 
+## Running behind a Proxy
+
+`X-Forwarded-For` is ignored unless the request comes from a trusted proxy. Only loopback is trusted by default. To trust your own proxy, set its address or network:
+
+```bash
+TrustedProxies__Addresses__0=203.0.113.10
+TrustedProxies__Networks__0=10.0.0.0/8
+```
+
+---
+
 ## Architecture
 
 ### Project Structure
