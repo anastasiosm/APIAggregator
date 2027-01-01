@@ -16,7 +16,7 @@ The code is organized by feature (vertical slices). New providers can be added w
 |---|---|
 | Combine several external APIs in one endpoint | Providers implement `ILocationDataProvider` and run in parallel |
 | Filter and sort results | Applied to providers whose items implement `IFilterable`, such as earthquakes |
-| Keep working when an external API fails | Retry, timeout and circuit breaker with Polly. The other providers still return their data |
+| Keep working when an external API fails | Retry, timeout and circuit breaker with `Microsoft.Extensions.Http.Resilience`. The other providers still return their data |
 | Avoid repeated external calls | Responses are cached in Redis |
 | Request statistics for each API | Kept in memory: total requests, one average response time, and the number of fast, average and slow requests |
 | Consistent errors | `ProblemDetails` for every error, with a `traceId` |
@@ -423,7 +423,7 @@ public interface ILocationDataProvider
 
 **Dependency Injection**: Classes receive their dependencies through the constructor, so tests can replace them
 
-**Resilience Patterns**: Polly policies for retry, timeout, and circuit breaker
+**Resilience Patterns**: The standard .NET resilience handler for retry, circuit breaker and timeout
 
 ---
 

@@ -12,15 +12,15 @@ namespace APIAggregator.API.Infrastructure.Http;
 ─────────────
 1. StatisticsTrackingHandler  ⏱️ (Start timing - OUTERMOST)
 2. Retry Policy               🔁
-3. Timeout Policy             ⏰
-4. Circuit Breaker            🔌
+3. Circuit Breaker            🔌
+4. Timeout Policy             ⏰ (Per attempt, so the circuit breaker sees timeouts)
 5. HttpClientHandler          🌐 (Actual HTTP call)
    ↓
    Response
    ↓
 5. HttpClientHandler          
-4. Circuit Breaker            
-3. Timeout Policy             
+4. Timeout Policy             
+3. Circuit Breaker            
 2. Retry Policy               
 1. StatisticsTrackingHandler  ⏱️ (Stop timing - measures TOTAL time)
  * */
