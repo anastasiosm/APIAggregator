@@ -13,13 +13,18 @@ namespace APIAggregator.API.Features.IpGeolocation
 		private readonly HttpClient _client;
 		private readonly IConfiguration _configuration;
 		private readonly string _apiKey;
+		private readonly ILogger<IpGeolocationClient> _logger;
 
 		private const string BASE_URL = "https://api.ipstack.com/";
 
-		public IpGeolocationClient(HttpClient client, IConfiguration configuration)
+		public IpGeolocationClient(
+			HttpClient client,
+			IConfiguration configuration,
+			ILogger<IpGeolocationClient> logger)
 		{
 			_client = client;
 			_configuration = configuration;
+			_logger = logger;
 			_apiKey = _configuration["ExternalAPIs:IPStack:ApiKey"]
 				?? throw new InvalidOperationException("IPStack API key missing.");
 		}
@@ -48,9 +53,10 @@ namespace APIAggregator.API.Features.IpGeolocation
 					);
 				}
 			}
-			catch (HttpRequestException ex)
+			// Also timeouts, an open circuit breaker and invalid responses
+			catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
 			{
-				Console.WriteLine($"[IpGeolocationClient] Error fetching location: {ex.Message}");
+				_logger.LogError(ex, "Error fetching location");
 			}
 
 			return null;

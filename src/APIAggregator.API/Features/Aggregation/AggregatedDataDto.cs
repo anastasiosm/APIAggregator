@@ -1,4 +1,6 @@
-﻿namespace APIAggregator.API.Features.Aggregation
+﻿using System.Text.Json.Serialization;
+
+namespace APIAggregator.API.Features.Aggregation
 {
 	/// <summary>
 	/// DTO object that represents an aggregated data item with geographic information and associated metadata.
@@ -15,5 +17,13 @@
 		string Country,
 		double Latitude,
 		double Longitude,
-		Dictionary<string, object?> Data);	
+		Dictionary<string, object?> Data)
+	{
+		/// <summary>
+		/// Names of the entries in <see cref="Data"/> that come from an earlier response, because their provider
+		/// is unavailable. Left out of the JSON when everything is fresh.
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public IReadOnlyList<string>? StaleData { get; init; }
+	}
 }

@@ -298,7 +298,11 @@ API keys come from the optional `.env` file.
 
 ### When a Provider Fails
 
-Its entry in `data` is `null` and the rest of the response is returned as usual. Such a response is cached for only 30 seconds.
+Its last value from the past hour is returned, and its name is listed in `staleData`. Without such a value, its entry in `data` is `null`. The other providers are not affected.
+
+If the location API fails, the last complete response for the same query is returned in the same way. Without one, the result is `502 Bad Gateway`.
+
+These responses are cached for only 30 seconds.
 
 ### Viewing Cached Data
 
