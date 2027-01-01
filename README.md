@@ -40,8 +40,8 @@ Retrieves aggregated location-based data from multiple external APIs.
 |-----------|------|----------|---------|-------------|
 | `ip` | string | No | Auto-detect | IP address to geolocate. If not provided, attempts to detect from request. |
 | `category` | string | No | null | Filter results by category (for providers implementing IFilterable) |
-| `sortBy` | string | No | null | Field to sort by (for providers implementing IFilterable) |
-| `descending` | boolean | No | false | Sort order (true = descending, false = ascending) |
+| `sortBy` | string | No | null | `CreatedAt`, `Category` or `Relevance` (for providers implementing IFilterable). Newest first when omitted |
+| `descending` | boolean | No | false | Sort order when `sortBy` is set (true = descending, false = ascending) |
 
 **Example Requests:**
 ```bash
@@ -303,7 +303,7 @@ The `docker-compose.yml` sets these environment variables:
 
 ### Cache Configuration
 
-- **Cache Key Format**: `APIAggregator_Aggregated:{ip}`
+- **Cache Key Format**: `APIAggregator_Aggregated:{ip}`, plus `:category={category}` and `:sort={field}:{asc|desc}` when used
 - **Expiration**: 5 minutes (sliding)
 - **Behavior**: 
   - First request: Fetches from external APIs and caches result

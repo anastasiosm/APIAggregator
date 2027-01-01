@@ -4,7 +4,7 @@
 
 The API Aggregator supports **automatic filtering and sorting** for any data provider whose DTOs implement the `IFilterable` interface. This allows clients to:
 - Filter results by **category**
-- Automatically sort by **creation date** (newest first)
+- Sort by `CreatedAt`, `Category` or `Relevance` (newest first by default)
 - Exclude items without valid timestamps
 
 ---
@@ -50,7 +50,7 @@ public interface IFilterable
 **Properties:**
 - `CreatedAt`: Timestamp for sorting (items without this are **excluded**)
 - `Category`: Used for filtering (exact match)
-- `Relevance`: Reserved for future use
+- `Relevance`: Used for sorting
 
 ---
 
@@ -75,15 +75,14 @@ private static bool MatchesCategory(IFilterable item, string? category)
 ```
 Items **without** a `CreatedAt` value are **automatically excluded** from results.
 
-#### **Automatic Sorting**
-```csharp
-.FilterAndSort(
-    filter: x => MatchesCategory(x, category),
-    sortBy: x => x.CreatedAt!.Value,
-    descending: true  // Newest first
-)
-```
-Results are **always** sorted by `CreatedAt` in **descending order** (newest ? oldest).
+#### **Sorting**
+
+| Query | Result |
+|-------|--------|
+| no `sortBy` | Newest first |
+| `sortBy=Relevance` | Lowest relevance first |
+| `sortBy=Relevance&descending=true` | Highest relevance first |
+| unknown field | `400 Bad Request` |
 
 ---
 
@@ -109,26 +108,15 @@ public async Task<AggregatedItemDto> GetAggregatedData(
     var aggregated = new AggregatedItemDto(/* ... */);
 
     // 4. ? Apply filtering & sorting
-    aggregated.ApplyFilteringAndSorting(category);
+    aggregated.ApplyFilteringAndSorting(category, sortBy, descending);
 
     return aggregated;
 }
 ```
 
-**Step 4 Details:**
-```csharp
-public static void ApplyFilteringAndSorting(this AggregatedItemDto aggregated, string? category)
-{
-    foreach (var key in aggregated.Data.Keys.ToList())
-    {
-        // Only process collections that implement IFilterable
-        if (aggregated.Data[key] is IEnumerable<IFilterable> items)
-        {
-      aggregated.Data[key] = FilterAndSortItems(items, category).ToList();
-        }
-    }
-}
-```
+Only collections that implement `IFilterable` are processed. See `FilterableExtensions`.
+
+The cache key includes `category`, `sortBy` and `descending`, so different queries never share a cached response.
 
 ---
 
@@ -278,35 +266,7 @@ GET /api/aggregation?ip=8.8.8.8&category=Sports
 
 ## ?? Current Limitations
 
-### 1. **Cache Doesn't Respect Filtering**
-```csharp
-var cacheKey = $"Aggregated:{ip}";  // ? Missing category parameter
-```
-
-**Issue:** The `CachedAggregationService` caches results by IP only, not by `(IP, category)` combination.
-
-**Impact:** 
-- First request: `?ip=1.1.1.1&category=Sports` ? fetches and caches **all** data
-- Second request: `?ip=1.1.1.1&category=Tech` ? returns cached data (still filtered for Sports)
-
-**Workaround:** Filtering happens **after** cache retrieval, so results are still correct, but cache efficiency is reduced.
-
-### 2. **Controller Parameters Not Used**
-```csharp
-public async Task<ActionResult<AggregatedItemDto>> GetAggregatedData(
-    [FromQuery] string? sortBy = null,      // ? Not used
-    [FromQuery] bool descending = false,    // ? Not used
-    // ...
-)
-```
-
-**Issue:** The API accepts `sortBy` and `descending` parameters but **always** sorts by `CreatedAt DESC`.
-
-**Recommendation:** Either:
-- Remove these parameters from the controller signature
-- Implement dynamic sorting based on these parameters
-
-### 3. **Case-Sensitive Category Matching**
+### **Case-Sensitive Category Matching**
 ```csharp
 return category == null || item.Category == category;
 ```

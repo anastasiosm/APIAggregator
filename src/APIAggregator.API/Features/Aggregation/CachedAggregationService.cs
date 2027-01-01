@@ -25,11 +25,11 @@ public class CachedAggregationService : IAggregationService
 	public async Task<AggregatedItemDto> GetAggregatedData(
 		string ip,
 		string? category = null,
-		string? sortBy = null,
+		SortField? sortBy = null,
 		bool descending = false,
 		CancellationToken cancellationToken = default)
 	{
-		var cacheKey = $"Aggregated:{ip}";
+		var cacheKey = BuildCacheKey(ip, category, sortBy, descending);
 
 		// 1. Try cache first
 		var cachedResult = await _cacheService.GetAsync<AggregatedItemDto>(cacheKey, cancellationToken);
@@ -46,6 +46,22 @@ public class CachedAggregationService : IAggregationService
 		await _cacheService.SetAsync(cacheKey, aggregated, CacheDuration, cancellationToken);
 
 		return aggregated;
+	}
+
+	/// <summary>
+	/// Builds a key from everything that changes the response, so different queries never share an entry.
+	/// </summary>
+	private static string BuildCacheKey(string ip, string? category, SortField? sortBy, bool descending)
+	{
+		var key = $"Aggregated:{ip}";
+
+		if (category != null)
+			key += $":category={Uri.EscapeDataString(category)}";
+
+		if (sortBy != null)
+			key += $":sort={sortBy}:{(descending ? "desc" : "asc")}";
+
+		return key;
 	}
 }
 

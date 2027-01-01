@@ -19,7 +19,13 @@ namespace APIAggregator.API.Extensions
 		/// Optional category used for filtering. 
 		/// If null, no category filter is applied.
 		/// </param>
-		public static void ApplyFilteringAndSorting(this AggregatedItemDto aggregated, string? category)
+		/// <param name="sortBy">Optional field to sort by. If null, items are sorted newest first.</param>
+		/// <param name="descending">Sort direction. Only applies when <paramref name="sortBy"/> is provided.</param>
+		public static void ApplyFilteringAndSorting(
+			this AggregatedItemDto aggregated,
+			string? category,
+			SortField? sortBy = null,
+			bool descending = false)
 		{
 			if (aggregated == null) throw new ArgumentNullException(nameof(aggregated));
 
@@ -27,7 +33,8 @@ namespace APIAggregator.API.Extensions
 			{
 				if (aggregated.Data[key] is IEnumerable<IFilterable> items)
 				{
-					aggregated.Data[key] = FilterAndSortItems(items, category).ToList();
+					// List<object>, so that JSON includes all properties of each item and not only those of IFilterable
+					aggregated.Data[key] = FilterAndSortItems(items, category, sortBy, descending).ToList<object>();
 				}
 			}
 		}
@@ -38,22 +45,32 @@ namespace APIAggregator.API.Extensions
 		/// </summary>
 		/// <param name="items">The collection of filterable items to process. Cannot be null.</param>
 		/// <param name="category">The category to filter by, or null to include all items.</param>
+		/// <param name="sortBy">The field to sort by, or null to sort newest to oldest.</param>
+		/// <param name="descending">Sort direction when <paramref name="sortBy"/> is provided.</param>
 		/// <returns>
-		/// The filtered and sorted collection of items with valid dates, sorted newest to oldest. 
+		/// The filtered and sorted collection of items with valid dates. 
 		/// Items without a CreatedAt date are excluded. Never null.
 		/// </returns>
-		private static IEnumerable<IFilterable> FilterAndSortItems(IEnumerable<IFilterable> items, string? category)
+		private static IEnumerable<IFilterable> FilterAndSortItems(
+			IEnumerable<IFilterable> items, string? category, SortField? sortBy, bool descending)
 		{
 			if (items == null) throw new ArgumentNullException(nameof(items));
 			return items
 				.Where(x => x.CreatedAt.HasValue)               // Exclude items without dates
 				.FilterAndSort(
 					filter: x => MatchesCategory(x, category),
-					sortBy: x => x.CreatedAt!.Value,            // Safe: null dates already filtered
-					descending: true
+					sortBy: x => GetSortValue(x, sortBy ?? SortField.CreatedAt)!,
+					descending: sortBy == null || descending
 				);
 		}
 
+		private static object? GetSortValue(IFilterable item, SortField sortBy) => sortBy switch
+		{
+			SortField.CreatedAt => item.CreatedAt,
+			SortField.Category => item.Category,
+			SortField.Relevance => item.Relevance,
+			_ => throw new ArgumentOutOfRangeException(nameof(sortBy), sortBy, "Unsupported sort field.")
+		};
 
 		/// <summary>
 		/// Determines whether a given <see cref="IFilterable"/> item matches the specified category.
