@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using APIAggregator.API.Features.IpGeolocation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,11 @@ public class GlobalExceptionHandler : IExceptionHandler
 	public async ValueTask<bool> TryHandleAsync(
 		HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
 	{
-		_logger.LogError(exception, "Unhandled exception occurred");
+		// Same value as the traceId that ProblemDetails returns to the client
+		_logger.LogError(
+			exception,
+			"Unhandled exception occurred. TraceId: {TraceId}",
+			Activity.Current?.Id ?? httpContext.TraceIdentifier);
 
 		var (status, title) = exception is LocationUnavailableException
 			? (StatusCodes.Status502BadGateway, "The location of this IP address could not be determined.")
