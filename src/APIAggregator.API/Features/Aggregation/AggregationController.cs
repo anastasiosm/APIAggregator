@@ -1,5 +1,7 @@
 ﻿using APIAggregator.API.Features.Aggregation;
+using APIAggregator.API.Infrastructure.Authentication;
 using APIAggregator.API.Infrastructure.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
@@ -29,6 +31,7 @@ public class AggregationController : ControllerBase
     /// <param name="descending">Sort descending. Only applies together with sortBy</param>
     /// <param name="cancellationToken">Cancellation token</param>
     [HttpGet]
+    [Authorize(Policy = AuthenticationConfiguration.ReadAggregation)]
     [ProducesResponseType(typeof(AggregatedItemDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AggregatedItemDto>> GetAggregatedData(

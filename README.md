@@ -20,11 +20,11 @@ The code is organized by feature (vertical slices). New providers can be added w
 | Avoid repeated external calls | Responses are cached in Redis |
 | Request statistics for each API | Kept in memory: total requests, one average response time, and the number of fast, average and slow requests |
 | Log performance anomalies | A background service checks every minute and logs when the last 5 minutes are more than 50% slower than the overall average, and when this ends |
+| Secure the API | JWT bearer tokens. Aggregation needs the `aggregation.read` scope and statistics the `admin` role |
 | Consistent errors | `ProblemDetails` for every error, with a `traceId` |
 
 ## Planned
 
-- JWT authentication
 - Rate limiting
 - Integration tests
 
@@ -85,6 +85,8 @@ GET /api/aggregation?ip=1.1.1.1&category=Sports&sortBy=CreatedAt&descending=true
 
 **Error Responses:**
 - `400 Bad Request` - Invalid IP address or unable to determine IP
+- `401 Unauthorized` - The token is missing, expired or not valid
+- `403 Forbidden` - The token does not allow this request
 - `502 Bad Gateway` - The geolocation API failed or has no location for this IP
 - `500 Internal Server Error` - Unexpected server error
 
@@ -194,6 +196,26 @@ dotnet user-secrets set "ExternalAPIs:OpenWeatherMap:ApiKey" "YOUR_KEY" --projec
 ```
 
 Do not put keys in `appsettings.json`, because Git tracks that file. See [ADR 0001](docs/adr/0001-secrets-management.md) for how secrets would be handled in production.
+
+### 3. Create a Token
+
+Every endpoint needs a JWT. The API does not issue tokens, so for development create one with the .NET SDK:
+
+```bash
+dotnet user-jwts create --project APIAggregator.API --scope aggregation.read --role admin --output token
+```
+
+In Swagger UI, press **Authorize** and paste it. Without `--role admin`, the statistics endpoint returns `403`.
+
+The command adds the development issuer to `appsettings.Development.json`. Do not commit that change.
+
+**With Docker Compose**, the container cannot read your user secrets. Run this as well, and copy the key to `.env` as shown in `.env.example`:
+
+```bash
+dotnet user-jwts key --project APIAggregator.API
+```
+
+In production, set `Authentication__Schemes__Bearer__Authority` and `Authentication__Schemes__Bearer__ValidAudiences__0` to your identity provider and API. See [ADR 0002](docs/adr/0002-token-authentication.md).
 
 ---
 

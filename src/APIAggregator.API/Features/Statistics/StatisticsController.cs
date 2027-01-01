@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using APIAggregator.API.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace APIAggregator.API.Features.Statistics
 {
@@ -25,6 +27,7 @@ namespace APIAggregator.API.Features.Statistics
 		}
 		
 		[HttpGet]
+		[Authorize(Policy = AuthenticationConfiguration.ReadStatistics)]
 		[ProducesResponseType(typeof(StatisticsDto), StatusCodes.Status200OK)]
 		public async Task<ActionResult<StatisticsDto>> GetStatistics(
 			CancellationToken cancellationToken = default)
