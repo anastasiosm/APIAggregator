@@ -21,12 +21,8 @@ The code is organized by feature (vertical slices). New providers can be added w
 | Request statistics for each API | Kept in memory: total requests, one average response time, and the number of fast, average and slow requests |
 | Log performance anomalies | A background service checks every minute and logs when the last 5 minutes are more than 50% slower than the overall average, and when this ends |
 | Secure the API | JWT bearer tokens. Aggregation needs the `aggregation.read` scope and statistics the `admin` role |
+| Limit requests | 60 per minute for each user, or for each IP address without a valid token. Change it with `RateLimiting__RequestsPerMinute` |
 | Consistent errors | `ProblemDetails` for every error, with a `traceId` |
-
-## Planned
-
-- Rate limiting
-- Integration tests
 
 ---
 
@@ -87,6 +83,7 @@ GET /api/aggregation?ip=1.1.1.1&category=Sports&sortBy=CreatedAt&descending=true
 - `400 Bad Request` - Invalid IP address or unable to determine IP
 - `401 Unauthorized` - The token is missing, expired or not valid
 - `403 Forbidden` - The token does not allow this request
+- `429 Too Many Requests` - Over the limit. `Retry-After` says how many seconds to wait
 - `502 Bad Gateway` - The geolocation API failed or has no location for this IP
 - `500 Internal Server Error` - Unexpected server error
 

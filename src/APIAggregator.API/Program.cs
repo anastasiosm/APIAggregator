@@ -7,6 +7,7 @@ using APIAggregator.API.Features.Weather;
 using APIAggregator.API.Infrastructure.Authentication;
 using APIAggregator.API.Infrastructure.Caching;
 using APIAggregator.API.Infrastructure.Http;
+using APIAggregator.API.Infrastructure.RateLimiting;
 using APIAggregator.API.Infrastructure.Services;
 using APIAggregator.API.Interfaces;
 using APIAggregator.API.Middleware;
@@ -34,6 +35,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddTokenAuthentication();
+builder.Services.AddRequestLimits(builder.Configuration);
 
 // Client IP detection
 builder.Services.AddHttpContextAccessor();
@@ -116,6 +118,9 @@ app.UseForwardedHeaders();
 
 // After Swagger, so the documentation stays open
 app.UseAuthentication();
+
+// Between the two: it knows the user, and also limits requests that will be rejected
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
