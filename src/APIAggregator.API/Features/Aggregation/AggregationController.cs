@@ -45,16 +45,16 @@ public class AggregationController : ControllerBase
         }
 
         // Validate
-        if (string.IsNullOrWhiteSpace(ip) || ip == "unknown")
+        if (!IpAddressNormalizer.TryNormalize(ip, out var validIp))
         {
-            _logger.LogWarning("Unable to determine client IP address");
-            return BadRequest("Unable to determine IP address. Please provide it explicitly using ?ip=YOUR_IP");
+            _logger.LogWarning("Rejected request without a valid IP address");
+            return BadRequest("A valid IPv4 or IPv6 address is required. Provide it using ?ip=YOUR_IP");
         }
 
-        _logger.LogInformation("Processing aggregation request for IP: {Ip}", ip);
+        _logger.LogInformation("Processing aggregation request for IP: {Ip}", validIp);
 
         var result = await _aggregationService.GetAggregatedData(
-            ip,
+            validIp,
             category: category,
             sortBy: sortBy,
             descending: descending,
