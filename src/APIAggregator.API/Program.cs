@@ -1,5 +1,6 @@
 ﻿using APIAggregator.API.Features.Aggregation;
 using APIAggregator.API.Features.AirQuality;
+using APIAggregator.API.Features.Earthquakes;
 using APIAggregator.API.Features.IpGeolocation;
 using APIAggregator.API.Features.Statistics;
 using APIAggregator.API.Features.Weather;
@@ -60,11 +61,13 @@ builder.Services.AddOptions<AirQualityApiOptions>()
 builder.Services.AddResilientHttpClientWithStats<WeatherApiClient>("https://api.openweathermap.org/", "Weather");
 builder.Services.AddResilientHttpClientWithStats<AirQualityApiClient>("https://api.openweathermap.org/", "AirQuality");
 builder.Services.AddResilientHttpClientWithStats<IpGeolocationClient>("https://api.ipstack.com/", "IpStack");
+builder.Services.AddResilientHttpClientWithStats<EarthquakesApiClient>("https://earthquake.usgs.gov/", "Earthquakes");
 
 // Map interfaces to implementations - factory pattern
 builder.Services.AddScoped<IIpGeolocationClient>(sp => sp.GetRequiredService<IpGeolocationClient>());
 builder.Services.AddTransient<ILocationDataProvider>(sp => sp.GetRequiredService<WeatherApiClient>());
 builder.Services.AddTransient<ILocationDataProvider>(sp => sp.GetRequiredService<AirQualityApiClient>());
+builder.Services.AddTransient<ILocationDataProvider>(sp => sp.GetRequiredService<EarthquakesApiClient>());
 
 // STATISTICS TRACKING : singleton service to keep metrics in memory
 builder.Services.AddSingleton(TimeProvider.System);
