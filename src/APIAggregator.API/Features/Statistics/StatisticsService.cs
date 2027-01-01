@@ -8,8 +8,9 @@ namespace APIAggregator.API.Features.Statistics;
 public class StatisticsService : IStatisticsService
 {
 	private readonly ILogger<StatisticsService> _logger;
-	// we need a thread-safe collection as this service may be accessed concurrently.
-	private readonly ConcurrentBag<RequestMetric> _metrics = new();
+
+	// Totals per API instead of one entry per request, so memory does not grow with traffic
+	private readonly ConcurrentDictionary<string, ApiCounters> _counters = new();
 
 	public StatisticsService(ILogger<StatisticsService> logger)
 	{
@@ -17,34 +18,13 @@ public class StatisticsService : IStatisticsService
 	}
 
 	
-	public async Task<StatisticsDto> GetStatistics(CancellationToken cancellationToken = default)
+	public Task<StatisticsDto> GetStatistics(CancellationToken cancellationToken = default)
 	{
-		var groupedMetrics = _metrics
-			.GroupBy(m => m.ApiName)
-			.Select(g =>
-			{
-				var totalRequests = g.Count();
-				var averageResponseTime = g.Average(m => m.DurationMs);
-				var fastCount = g.Count(m => m.DurationMs < 200);
-				var averageCount = g.Count(m => m.DurationMs >= 200 && m.DurationMs <= 500);
-				var slowCount = g.Count(m => m.DurationMs > 500);
-
-				return new ApiStatisticsDto(
-					ApiName: g.Key,
-					TotalRequests: totalRequests,
-					AverageResponseTime: averageResponseTime,
-					PerformanceBuckets: new PerformanceBucketsDto(
-						Fast: fastCount,
-						Average: averageCount,
-						Slow: slowCount
-					)
-				);
-			})
+		var statistics = _counters
+			.Select(entry => entry.Value.ToDto(entry.Key))
 			.ToList();
 
-		var stats = new StatisticsDto(Statistics: groupedMetrics);
-
-		return await Task.FromResult(stats);
+		return Task.FromResult(new StatisticsDto(statistics));
 	}
 
 	/// <summary>
@@ -59,21 +39,44 @@ public class StatisticsService : IStatisticsService
 			apiName,
 			totalMilliseconds);
 
-		_metrics.Add(new RequestMetric
-		{
-			ApiName = apiName,
-			DurationMs = totalMilliseconds,
-			Timestamp = DateTime.UtcNow
-		});		
+		_counters.GetOrAdd(apiName, _ => new ApiCounters()).Record(totalMilliseconds);
 	}
-}
 
-/// <summary>
-/// Represents a single API request metric 
-/// </summary>
-public class RequestMetric
-{
-	public string ApiName { get; set; }
-	public double DurationMs { get; set; }
-	public DateTime Timestamp { get; set; }
+	private class ApiCounters
+	{
+		private readonly Lock _lock = new();
+		private int _fast;
+		private int _average;
+		private int _slow;
+		private double _totalMilliseconds;
+
+		public void Record(double milliseconds)
+		{
+			lock (_lock)
+			{
+				_totalMilliseconds += milliseconds;
+
+				if (milliseconds < 200)
+					_fast++;
+				else if (milliseconds <= 500)
+					_average++;
+				else
+					_slow++;
+			}
+		}
+
+		public ApiStatisticsDto ToDto(string apiName)
+		{
+			lock (_lock)
+			{
+				var totalRequests = _fast + _average + _slow;
+
+				return new ApiStatisticsDto(
+					ApiName: apiName,
+					TotalRequests: totalRequests,
+					AverageResponseTime: totalRequests == 0 ? 0 : _totalMilliseconds / totalRequests,
+					PerformanceBuckets: new PerformanceBucketsDto(Fast: _fast, Average: _average, Slow: _slow));
+			}
+		}
+	}
 }
