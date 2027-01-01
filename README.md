@@ -369,6 +369,18 @@ Expected results:
 
 ---
 
+## Automated Checks
+
+GitHub runs these files by itself. Nothing needs to be started by hand.
+
+| File | What it does | When |
+|---|---|---|
+| `.github/workflows/ci.yml` | Builds the code, runs the tests, saves a coverage report, and starts the API in Docker with a real Redis | Every pull request and every change to `main` |
+| `.github/workflows/codeql.yml` | Scans the C# code for security problems. Results are in the **Security** tab | Every pull request, every change to `main`, and once a week |
+| `.github/dependabot.yml` | Opens pull requests that update NuGet packages, Docker images and GitHub Actions | Once a week |
+
+---
+
 ## Running behind a Proxy
 
 `X-Forwarded-For` is ignored unless the request comes from a trusted proxy. Only loopback is trusted by default. To trust your own proxy, set its address or network:
