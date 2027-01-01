@@ -72,6 +72,7 @@ builder.Services.AddTransient<ILocationDataProvider>(sp => sp.GetRequiredService
 // STATISTICS TRACKING : singleton service to keep metrics in memory
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IStatisticsService, StatisticsService>();
+builder.Services.AddHostedService<PerformanceMonitor>();
 
 // Register aggregation service with caching decorator using Scrutor
 builder.Services.AddScoped<IDistributedCacheService, DistributedCacheService>();
