@@ -436,7 +436,7 @@ namespace APIAggregator.API.Tests.Features.AirQuality
 		}
 
 		[Fact]
-		public async Task GetDataAsync_ApiFailure_ReturnsDefaultDto()
+		public async Task GetDataAsync_ApiFailure_ReturnsNull()
 		{
 			// Arrange
 			_httpMessageHandlerMock
@@ -456,11 +456,7 @@ namespace APIAggregator.API.Tests.Features.AirQuality
 			var result = await client.GetDataAsync(40.7128, -74.0060, CancellationToken.None);
 
 			// Assert
-			Assert.NotNull(result);
-			var airQuality = Assert.IsType<AirQualityDto>(result);
-			Assert.Equal(0, airQuality.AQI);
-			Assert.Equal(0, airQuality.PM25);
-			Assert.Equal(0, airQuality.PM10);
+			Assert.Null(result);
 		}
 
 		#endregion

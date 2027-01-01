@@ -29,11 +29,8 @@ namespace APIAggregator.API.Features.Weather
 				throw new InvalidOperationException("OpenWeatherMap API key missing.");
 		}
 
-		public async Task<object> GetDataAsync(double lat, double lon, CancellationToken ct)
-		{
-			var result = await GetWeatherAsync(lat, lon, ct);
-			return result ?? new WeatherDto(Summary: "No data", TemperatureC: 0, Description: "No data available");
-		}
+		public async Task<object?> GetDataAsync(double lat, double lon, CancellationToken ct) =>
+			await GetWeatherAsync(lat, lon, ct);
 
 		public async Task<WeatherDto?> GetWeatherAsync(double latitude, double longitude, CancellationToken cancellationToken)
 		{

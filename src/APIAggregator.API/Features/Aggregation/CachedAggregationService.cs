@@ -1,9 +1,10 @@
+using APIAggregator.API.Features.IpGeolocation;
 using APIAggregator.API.Infrastructure.Caching;
 
 namespace APIAggregator.API.Features.Aggregation;
 
 /// <summary>
-/// Decorator that adds caching capabilities to IAggregationService implementations.
+/// Decorator that caches responses and falls back to the last complete one when an external API is unavailable.
 /// </summary>
 public class CachedAggregationService : IAggregationService
 {
@@ -11,6 +12,12 @@ public class CachedAggregationService : IAggregationService
 	private readonly IDistributedCacheService _cacheService;
 	private readonly ILogger<CachedAggregationService> _logger;
 	private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
+
+	// Short, so a failed provider recovers quickly, but not zero, so an outage does not use up our API quotas
+	private static readonly TimeSpan IncompleteCacheDuration = TimeSpan.FromSeconds(30);
+
+	// Older weather would mislead more than it helps
+	private static readonly TimeSpan FallbackDuration = TimeSpan.FromHours(1);
 
 	public CachedAggregationService(
 		IAggregationService innerService,
@@ -40,12 +47,53 @@ public class CachedAggregationService : IAggregationService
 		}
 
 		// 2. Delegate to inner service
-		var aggregated = await _innerService.GetAggregatedData(ip, category, sortBy, descending, cancellationToken);
+		var fallbackKey = $"{cacheKey}:fallback";
+		AggregatedItemDto aggregated;
+		try
+		{
+			aggregated = await _innerService.GetAggregatedData(ip, category, sortBy, descending, cancellationToken);
+		}
+		catch (LocationUnavailableException)
+		{
+			var fallback = await _cacheService.GetAsync<AggregatedItemDto>(fallbackKey, cancellationToken);
+			if (fallback == null)
+				throw;
+
+			_logger.LogWarning("Location unavailable, returning the last complete result");
+			aggregated = fallback with { StaleData = fallback.Data.Keys.ToList() };
+			await _cacheService.SetAsync(cacheKey, aggregated, IncompleteCacheDuration, cancellationToken);
+			return aggregated;
+		}
 
 		// 3. Cache the result
-		await _cacheService.SetAsync(cacheKey, aggregated, CacheDuration, cancellationToken);
+		if (aggregated.Data.Values.All(value => value != null))
+		{
+			await _cacheService.SetAsync(cacheKey, aggregated, CacheDuration, cancellationToken);
+			await _cacheService.SetAsync(fallbackKey, aggregated, FallbackDuration, cancellationToken);
+			return aggregated;
+		}
 
+		aggregated = FillMissingData(
+			aggregated, await _cacheService.GetAsync<AggregatedItemDto>(fallbackKey, cancellationToken));
+		await _cacheService.SetAsync(cacheKey, aggregated, IncompleteCacheDuration, cancellationToken);
 		return aggregated;
+	}
+
+	private static AggregatedItemDto FillMissingData(AggregatedItemDto aggregated, AggregatedItemDto? fallback)
+	{
+		var data = new Dictionary<string, object?>(aggregated.Data);
+		var stale = new List<string>();
+
+		foreach (var (name, value) in aggregated.Data)
+		{
+			if (value == null && fallback?.Data.GetValueOrDefault(name) is { } lastValue)
+			{
+				data[name] = lastValue;
+				stale.Add(name);
+			}
+		}
+
+		return stale.Count == 0 ? aggregated : aggregated with { Data = data, StaleData = stale };
 	}
 
 	/// <summary>

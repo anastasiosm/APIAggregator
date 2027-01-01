@@ -1,5 +1,6 @@
 using APIAggregator.API.Features.IpGeolocation;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace APIAggregator.API.Tests.Features.IpGeolocation;
 
@@ -12,7 +13,8 @@ public class IpGeolocationClientTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ExternalAPIs:IPStack:ApiKey"] = "test-key" })
             .Build();
-        var client = new IpGeolocationClient(new HttpClient(handler), configuration);
+        var client = new IpGeolocationClient(
+            new HttpClient(handler), configuration, NullLogger<IpGeolocationClient>.Instance);
 
         await Assert.ThrowsAsync<ArgumentException>(
             () => client.GetLocationByIpAsync("8.8.8.8?fields=ip", CancellationToken.None));

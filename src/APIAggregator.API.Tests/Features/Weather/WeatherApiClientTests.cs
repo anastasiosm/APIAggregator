@@ -459,7 +459,7 @@ namespace APIAggregator.API.Tests.Features.Weather
 		}
 
 		[Fact]
-		public async Task GetDataAsync_ApiFailure_ReturnsDefaultDto()
+		public async Task GetDataAsync_ApiFailure_ReturnsNull()
 		{
 			// Arrange
 			_httpMessageHandlerMock
@@ -479,11 +479,7 @@ namespace APIAggregator.API.Tests.Features.Weather
 			var result = await client.GetDataAsync(40.7128, -74.0060, CancellationToken.None);
 
 			// Assert
-			Assert.NotNull(result);
-			var weather = Assert.IsType<WeatherDto>(result);
-			Assert.Equal("No data", weather.Summary);
-			Assert.Equal("No data available", weather.Description);
-			Assert.Equal(0, weather.TemperatureC);
+			Assert.Null(result);
 		}
 
 		#endregion

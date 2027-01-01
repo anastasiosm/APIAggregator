@@ -296,6 +296,14 @@ API keys come from the optional `.env` file.
   - Subsequent requests (within 5 min): Returns cached data
   - After expiration: Fetches fresh data and updates cache
 
+### When a Provider Fails
+
+Its last value from the past hour is returned, and its name is listed in `staleData`. Without such a value, its entry in `data` is `null`. The other providers are not affected.
+
+If the location API fails, the last complete response for the same query is returned in the same way. Without one, the result is `502 Bad Gateway`.
+
+These responses are cached for only 30 seconds.
+
 ### Viewing Cached Data
 
 1. Open Redis Commander: http://localhost:8082
