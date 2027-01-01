@@ -48,7 +48,9 @@ public class AggregationController : ControllerBase
         if (!IpAddressNormalizer.TryNormalize(ip, out var validIp))
         {
             _logger.LogWarning("Rejected request without a valid IP address");
-            return BadRequest("A valid IPv4 or IPv6 address is required. Provide it using ?ip=YOUR_IP");
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "A valid IPv4 or IPv6 address is required. Provide it using ?ip=YOUR_IP");
         }
 
         _logger.LogInformation("Processing aggregation request for IP: {Ip}", validIp);
